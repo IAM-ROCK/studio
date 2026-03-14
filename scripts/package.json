@@ -1,0 +1,13 @@
+{
+  "name": "scripts",
+  "private": true,
+  "dependencies": {
+    "firebase-admin": "^12.0.0",
+    "@faker-js/faker": "^8.4.1",
+    "typescript": "^5.0.0",
+    "ts-node": "^10.9.2"
+  },
+  "scripts": {
+    "generate-data": "ts-node generateDemoData.ts"
+  }
+}

@@ -1,80 +1,53 @@
 
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { MOCK_ACCOUNTS } from "@/lib/mock-data"
-import { Plus, Store, RefreshCcw, MoreVertical } from "lucide-react"
+'use client';
 
-export default function AccountsPage() {
+import withAuth from "@/components/withAuth";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { AccountList } from '@/components/AccountList';
+import { useUser } from "@/contexts/UserContext";
+
+const AMAZON_OAUTH_URL = 'https://sellercentral.amazon.com/apps/authorize/consent';
+const APPLICATION_ID = process.env.NEXT_PUBLIC_AMAZON_APP_ID || 'amzn1.sellerapps.app.00000000-0000-0000-0000-000000000000'; // Replace with your App ID
+const REDIRECT_URI = process.env.NEXT_PUBLIC_AMAZON_OAUTH_REDIRECT_URI || 'http://localhost:3000/api/amazon/callback';
+
+function AccountsPage() {
+  const { userProfile } = useUser();
+
+  const handleLoginWithAmazon = () => {
+    if (!userProfile?.agencyId) {
+      alert('You must be part of an agency to connect an account.');
+      return;
+    }
+
+    const state = userProfile.agencyId;
+    // The version parameter is required for MWS apps, but not for SP-API apps.
+    // const version = 'beta'; 
+
+    const url = `${AMAZON_OAUTH_URL}?application_id=${APPLICATION_ID}&state=${state}&redirect_uri=${REDIRECT_URI}`;
+    window.location.href = url;
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex items-center justify-between">
-        <div className="flex flex-col gap-1">
+        <div>
           <h2 className="text-3xl font-bold tracking-tight">Amazon Accounts</h2>
-          <p className="text-muted-foreground">Connect and manage your Amazon Seller Central integrations.</p>
+          <p className="text-muted-foreground">Connect and manage your Amazon Seller Central accounts.</p>
         </div>
-        <Button className="gap-2">
-          <Plus className="w-4 h-4" /> Connect New Account
-        </Button>
+        <Button onClick={handleLoginWithAmazon}>Connect with Amazon</Button>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Connected Integrations</CardTitle>
-          <CardDescription>Accounts authorized via Amazon SP-API for data collection.</CardDescription>
+          <CardTitle>Connected Accounts</CardTitle>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Account Name</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Last Data Sync</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {MOCK_ACCOUNTS.map((account) => (
-                <TableRow key={account.id}>
-                  <TableCell className="font-medium">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-muted rounded">
-                        <Store className="w-4 h-4 text-muted-foreground" />
-                      </div>
-                      {account.name}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <span className={cn(
-                      "inline-flex items-center px-2 py-1 rounded-full text-xs font-medium",
-                      account.status === 'Connected' ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"
-                    )}>
-                      {account.status}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {account.lastSync}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <Button variant="ghost" size="icon">
-                        <RefreshCcw className="w-4 h-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon">
-                        <MoreVertical className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <AccountList />
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }
 
-function cn(...inputs: any[]) {
-  return inputs.filter(Boolean).join(" ")
-}
+export default withAuth(AccountsPage);

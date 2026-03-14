@@ -1,13 +1,17 @@
 
+'use client';
+
 import { NavMain } from "@/components/dashboard/nav-main"
-import { ShieldCheck, User } from "lucide-react"
+import { ShieldCheck } from "lucide-react"
 import Link from "next/link"
+import { UserProfile } from '@/components/dashboard/UserProfile';
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+
   return (
     <div className="flex h-screen bg-background overflow-hidden">
       {/* Sidebar */}
@@ -23,17 +27,7 @@ export default function DashboardLayout({
         <div className="flex-1 overflow-y-auto py-4">
           <NavMain />
         </div>
-        <div className="p-4 border-t">
-          <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-muted/50">
-            <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center">
-              <User className="w-4 h-4 text-accent-foreground" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">Demo Agency</p>
-              <p className="text-xs text-muted-foreground truncate">admin@adwaste.ai</p>
-            </div>
-          </div>
-        </div>
+        <UserProfile />
       </aside>
 
       {/* Main Content */}

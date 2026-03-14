@@ -1,93 +1,126 @@
 
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { MOCK_KEYWORDS } from "@/lib/mock-data"
-import { Search, Filter, Download, ArrowRight, BrainCircuit } from "lucide-react"
+'use client';
 
-export default function WasteAlertsPage() {
-  const alerts = MOCK_KEYWORDS.filter(k => k.alertType !== 'Healthy')
+import { useEffect, useState } from 'react';
+import withAuth from "@/components/withAuth";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { Filter, Calendar } from "lucide-react";
+import { useUser } from '@/contexts/UserContext';
+import { db } from '@/lib/firebase/firebase';
+import { collection, query, where, onSnapshot, doc, updateDoc } from 'firebase/firestore';
+
+interface Keyword {
+  id: string;
+  keywordText: string;
+  campaignName: string;
+  adGroupName: string;
+  spend: number;
+  sales: number;
+  acos: number;
+  alertType: string;
+  status: string;
+}
+
+function WasteAlertsPage() {
+  const { userProfile } = useUser();
+  const [keywords, setKeywords] = useState<Keyword[]>([]);
+
+  useEffect(() => {
+    if (userProfile?.agencyId) {
+      const q = query(collection(db, 'keywords'), where('agencyId', '==', userProfile.agencyId));
+      const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const keywordsData: Keyword[] = [];
+        querySnapshot.forEach((doc) => {
+          keywordsData.push({ id: doc.id, ...doc.data() } as Keyword);
+        });
+        setKeywords(keywordsData);
+      });
+
+      return () => unsubscribe();
+    }
+  }, [userProfile]);
+
+  const handlePause = async (id: string) => {
+    const keywordRef = doc(db, 'keywords', id);
+    await updateDoc(keywordRef, {
+      status: 'paused'
+    });
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex items-center justify-between">
-        <div className="flex flex-col gap-1">
+        <div>
           <h2 className="text-3xl font-bold tracking-tight">Waste Alerts</h2>
-          <p className="text-muted-foreground">Actionable insights to cut unnecessary ad spend.</p>
+          <p className="text-muted-foreground">Review and take action on keywords with wasted spend.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-4">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="gap-2">
+                <Filter className="w-4 h-4" />
+                Filter Alerts
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem>Wasted</DropdownMenuItem>
+              <DropdownMenuItem>High Risk</DropdownMenuItem>
+              <DropdownMenuItem>Poor Conversion</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button variant="outline" className="gap-2">
-            <Download className="w-4 h-4" /> Export Report
-          </Button>
-          <Button className="bg-accent hover:bg-accent/90 text-accent-foreground gap-2">
-            <BrainCircuit className="w-4 h-4" /> Generate New Recommendations
+            <Calendar className="w-4 h-4" />
+            Date Range
           </Button>
         </div>
-      </div>
-
-      <div className="flex items-center gap-4">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search keywords or campaigns..." className="pl-9" />
-        </div>
-        <Button variant="outline" className="gap-2">
-          <Filter className="w-4 h-4" /> More Filters
-        </Button>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Identified Wasted Keywords</CardTitle>
+          <CardTitle>Keyword Alerts</CardTitle>
         </CardHeader>
-        <CardContent className="p-0">
+        <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-6">Keyword / Campaign</TableHead>
-                <TableHead>Spend</TableHead>
-                <TableHead>Performance</TableHead>
-                <TableHead>Alert Type</TableHead>
-                <TableHead>Recommended Action</TableHead>
-                <TableHead className="pr-6"></TableHead>
+                <TableHead>Keyword</TableHead>
+                <TableHead>Campaign</TableHead>
+                <TableHead>Ad Group</TableHead>
+                <TableHead className="text-right">Spend</TableHead>
+                <TableHead className="text-right">Sales</TableHead>
+                <TableHead className="text-right">ACOS</TableHead>
+                <TableHead className="text-center">Alert Type</TableHead>
+                <TableHead></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {alerts.map((kw) => (
+              {keywords.map((kw) => (
                 <TableRow key={kw.id}>
-                  <TableCell className="pl-6">
-                    <div>
-                      <div className="font-medium">{kw.keywordText}</div>
-                      <div className="text-xs text-muted-foreground">{kw.campaignName}</div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="font-semibold text-primary">${kw.spend.toFixed(2)}</div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="text-xs">
-                      <div>Clicks: {kw.clicks}</div>
-                      <div>Orders: {kw.orders}</div>
-                      <div className={kw.acos > 50 ? "text-red-500" : ""}>ACOS: {kw.acos > 0 ? `${kw.acos}%` : '0%'}</div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={
-                      kw.alertType === 'Wasted' ? "destructive" : 
-                      kw.alertType === 'High Risk' ? "secondary" : "outline"
-                    }>
+                  <TableCell className="font-medium">{kw.keywordText}</TableCell>
+                  <TableCell>{kw.campaignName}</TableCell>
+                  <TableCell>{kw.adGroupName}</TableCell>
+                  <TableCell className="text-right">${kw.spend.toFixed(2)}</TableCell>
+                  <TableCell className="text-right">${kw.sales.toFixed(2)}</TableCell>
+                  <TableCell className="text-right">{kw.acos}%</TableCell>
+                  <TableCell className="text-center">
+                    <Badge 
+                      variant={kw.alertType === 'Wasted' ? 'destructive' : (kw.alertType === 'High Risk' || kw.alertType === 'Poor Conversion') ? 'secondary' : 'default'}
+                    >
                       {kw.alertType}
                     </Badge>
                   </TableCell>
-                  <TableCell className="max-w-xs">
-                    <p className="text-sm italic text-muted-foreground line-clamp-2">
-                      "{kw.recommendedAction}"
-                    </p>
-                  </TableCell>
-                  <TableCell className="pr-6 text-right">
-                    <Button variant="ghost" size="sm" className="gap-1 text-accent hover:text-accent font-semibold">
-                      Take Action <ArrowRight className="w-3 h-3" />
+                  <TableCell className="text-right">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => handlePause(kw.id)} 
+                      disabled={kw.status === 'paused'}
+                    >
+                      {kw.status === 'paused' ? 'Paused' : 'Pause'}
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -97,5 +130,7 @@ export default function WasteAlertsPage() {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }
+
+export default withAuth(WasteAlertsPage);
