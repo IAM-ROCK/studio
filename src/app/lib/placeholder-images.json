@@ -1,0 +1,17 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "hero-analytics",
+      "description": "Professional data analytics dashboard showing Amazon PPC metrics",
+      "imageUrl": "https://picsum.photos/seed/adwaste1/1200/800",
+      "imageHint": "data analytics dashboard"
+    },
+    {
+      "id": "amazon-integration",
+      "description": "Illustration of cloud services connecting to Amazon Seller Central",
+      "imageUrl": "https://picsum.photos/seed/adwaste2/600/400",
+      "imageHint": "cloud integration"
+    }
+  ]
+}
